@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Paste this code back to Jarvis</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #16191e;
+      --muted: #5c6570;
+      --line: #d5dbe3;
+      --code-bg: #f0f3f6;
+      --btn: #16191e;
+      --btn-text: #ffffff;
+      --error: #8f1d1d;
+      --error-bg: #fdecec;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #101216;
+        --card: #1a1e25;
+        --text: #f3f5f7;
+        --muted: #a7b0bb;
+        --line: #343b46;
+        --code-bg: #101216;
+        --btn: #f3f5f7;
+        --btn-text: #101216;
+        --error: #ffb4b4;
+        --error-bg: #3a1f1f;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    main {
+      width: min(36rem, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 3.5rem 0 4rem;
+    }
+
+    h1 {
+      margin: 0 0 0.6rem;
+      font-size: 1.6rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    p { margin: 0 0 1rem; }
+
+    .lead { font-size: 1.05rem; }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.95rem;
+      word-break: break-all;
+    }
+
+    .code {
+      display: block;
+      width: 100%;
+      min-height: 7rem;
+      margin: 0 0 0.85rem;
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--code-bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 12px;
+      background: var(--btn);
+      color: var(--btn-text);
+      font: inherit;
+      font-weight: 650;
+      padding: 0.72rem 1.05rem;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    .code:focus-visible {
+      outline: 2px solid var(--btn);
+      outline-offset: 3px;
+    }
+
+    .error {
+      margin-bottom: 1rem;
+      padding: 0.9rem 1rem;
+      border-radius: 12px;
+      background: var(--error-bg);
+      color: var(--error);
+      word-break: break-word;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="title">Authorization</h1>
+    <p id="instructions" class="lead">Reading this page’s address…</p>
+    <textarea id="code" class="code" readonly hidden spellcheck="false" aria-label="Authorization code"></textarea>
+    <button id="copy" type="button" hidden>Copy code</button>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="state" class="muted" hidden></p>
+  </main>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var code = params.get("code");
+      var state = params.get("state");
+      var error = params.get("error");
+      var errorDescription = params.get("error_description");
+
+      var title = document.getElementById("title");
+      var instructions = document.getElementById("instructions");
+      var codeBox = document.getElementById("code");
+      var copyButton = document.getElementById("copy");
+      var errorEl = document.getElementById("error");
+      var stateEl = document.getElementById("state");
+
+      if (state) {
+        stateEl.textContent = "State: " + state;
+        stateEl.hidden = false;
+      }
+
+      if (error) {
+        title.textContent = "Authorization error";
+        instructions.textContent = "Tesla did not return a code. Paste this error back to Jarvis.";
+        errorEl.textContent = errorDescription ? error + ": " + errorDescription : error;
+        errorEl.hidden = false;
+        return;
+      }
+
+      if (!code) {
+        title.textContent = "No code on this page";
+        instructions.textContent = "This address has no authorization code. Return to Jarvis and start the Tesla sign-in again.";
+        return;
+      }
+
+      title.textContent = "Authorization code";
+      instructions.textContent = "Paste this code back to Jarvis.";
+      codeBox.value = code;
+      codeBox.hidden = false;
+      copyButton.hidden = false;
+
+      function markCopied() {
+        copyButton.textContent = "Copied";
+        window.setTimeout(function () {
+          copyButton.textContent = "Copy code";
+        }, 2000);
+      }
+
+      function selectCode() {
+        codeBox.focus();
+        codeBox.select();
+      }
+
+      function copyWithCommand() {
+        selectCode();
+        try {
+          return document.execCommand("copy");
+        } catch (e) {
+          return false;
+        }
+      }
+
+      copyButton.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(markCopied, function () {
+            if (copyWithCommand()) markCopied();
+            else {
+              selectCode();
+              copyButton.textContent = "Select the code and copy it";
+            }
+          });
+          return;
+        }
+        if (copyWithCommand()) markCopied();
+        else {
+          selectCode();
+          copyButton.textContent = "Select the code and copy it";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
